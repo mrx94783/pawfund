@@ -99,6 +99,66 @@ def standardize(frame):
 Xtr, Xte = standardize(train), standardize(test)
 print(f"train {len(train)} rows, holdout {len(test)} rows")"""))
 
+c.append(md("""## 1b. Real-data check on PetFinder's adoption dataset
+
+The synthetic label is the weak point of the section above, so this section checks the *feature set* against real data. If PetFinder.my's Adoption Prediction dataset is attached to this notebook, the same seven features are used to predict a real outcome that exists in that data: whether a profile adopts **slowly** (AdoptionSpeed of 3 or 4 out of 4).
+
+Two things this does and does not prove:
+
+- It shows whether these seven features carry real signal about a real animal-welfare outcome in PetFinder's own data, and whether the directions the synthetic model learned are sane.
+- It says **nothing** about donation amounts. There is no donation label anywhere in the starter data, and no result below should be read as evidence about giving.
+
+Grouped 5-fold cross-validation by `RescuerID`, so profiles from the same rescuer never sit on both sides of a split.
+"""))
+
+c.append(code("""import os
+
+CANDIDATES = [
+    "/kaggle/input/petfinder-adoption-prediction/train/train.csv",
+    "/kaggle/input/petfinder-my-adoption-prediction/train/train.csv",
+    "/kaggle/input/petfinder-adoption-prediction/train.csv",
+]
+real_path = next((p for p in CANDIDATES if os.path.exists(p)), None)
+real = pd.read_csv(real_path) if real_path else None
+print("adoption dataset:", real_path if real_path else "not attached to this notebook")
+if real is not None:
+    print(real.shape)
+    print([c for c in real.columns][:20])"""))
+
+c.append(code("""real_auc = None
+if real is not None:
+    r = real.copy()
+    r["age_months"] = pd.to_numeric(r["Age"], errors="coerce")
+    r["vaccinated"] = (pd.to_numeric(r["Vaccinated"], errors="coerce") == 1).astype(int)
+    r["urgent"] = (pd.to_numeric(r["Health"], errors="coerce").fillna(0) != 0).astype(int)
+    r["desc_len"] = r["Description"].fillna("").astype(str).str.len()
+    r["photo_score"] = (pd.to_numeric(r["PhotoAmt"], errors="coerce").fillna(0).clip(0, 10) / 10.0)
+    r["breed_pop"] = r["Breed1"].map(r["Breed1"].value_counts(normalize=True)).fillna(0)
+    state_share = r["State"].map(r["State"].value_counts(normalize=True)).fillna(0)
+    r["city_tier"] = pd.cut(state_share, [-0.01, 0.03, 0.07, 1.01], labels=[3, 2, 1]).astype(float)
+    r["slow"] = (pd.to_numeric(r["AdoptionSpeed"], errors="coerce") >= 3).astype(int)
+    r = r.dropna(subset=FEATURES + ["slow", "RescuerID"])
+
+    Xr = (r[FEATURES] - r[FEATURES].mean()) / r[FEATURES].std()
+    yr = r["slow"].values
+    groups = r["RescuerID"].values
+    from sklearn.model_selection import StratifiedGroupKFold
+    sgkf = StratifiedGroupKFold(n_splits=5, shuffle=True, random_state=0)
+    fold = []
+    for tr, va in sgkf.split(Xr, yr, groups=groups):
+        m = LogisticRegression(C=1.0, max_iter=2000).fit(Xr.iloc[tr], yr[tr])
+        fold.append(roc_auc_score(yr[va], m.predict_proba(Xr.iloc[va])[:, 1]))
+    real_auc = float(np.mean(fold))
+    print(f"rows used: {len(r):,}   slow-adoption base rate: {yr.mean():.3f}")
+    print("grouped 5-fold AUC on slow adoption:", [round(f, 3) for f in fold], "mean", round(real_auc, 3))
+    dirs = pd.Series(LogisticRegression(C=1.0, max_iter=2000).fit(Xr, yr).coef_[0], index=FEATURES)
+    print()
+    print("direction check, real data (positive = more likely to adopt slowly):")
+    print(dirs.round(3).to_string())"""))
+
+c.append(md("""Reading the two results together: the synthetic exercise reports how well the models recover a process we wrote, and the real-data check reports how much signal the same seven features carry about a real outcome in PetFinder's own profiles. Neither is a forecast of donations. The page's numbers should be read as a defensible ordering of profiles and a sized ask, not as a revenue prediction, and the writeup says so.
+"""))
+
 c.append(md("""## 2. Appeal model — P(gift of RM100 or more)
 
 Cross-validated on the training split, then scored once on the holdout. The baseline to beat is the base rate, which scores 0.5 AUC by construction.
