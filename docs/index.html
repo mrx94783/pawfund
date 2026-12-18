@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>PawFund — sponsor a rescue pet</title>
+<style>
+:root{--ink:#12181f;--mut:#5b6b7c;--line:#e3e9ef;--brand:#0f6f5c;--brand2:#e8f4f1;--warn:#b4530a}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#f6f8fa}
+header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:14px}
+.logo{font-weight:700;font-size:20px;letter-spacing:-.3px}
+.logo span{color:var(--brand)}
+.tag{font-size:13px;color:var(--mut)}
+main{max-width:1120px;margin:24px auto;padding:0 20px;display:grid;grid-template-columns:340px 1fr;gap:22px}
+.card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px}
+.pet{display:flex;flex-direction:column;gap:14px}
+.photo{height:190px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:76px;background:linear-gradient(135deg,#ffe9d6,#ffd0b3)}
+.pet h2{margin:0;font-size:22px}
+.meta{color:var(--mut);font-size:14px}
+.row{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px dashed var(--line);font-size:14px}
+.row:last-child{border-bottom:0}
+.pill{display:inline-block;font-size:12px;padding:2px 8px;border-radius:999px;background:var(--brand2);color:var(--brand);font-weight:600}
+.pill.urgent{background:#fdece3;color:var(--warn)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.metric{background:#fbfdfe;border:1px solid var(--line);border-radius:12px;padding:14px}
+.metric .k{font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.metric .v{font-size:26px;font-weight:700;margin-top:4px}
+.bar{height:9px;border-radius:6px;background:#eef2f5;overflow:hidden;margin-top:10px}
+.bar i{display:block;height:100%;background:var(--brand)}
+h3{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+select,input{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:9px;width:100%;background:#fff}
+button{font:inherit;font-weight:650;padding:11px 16px;border-radius:10px;border:0;background:var(--brand);color:#fff;cursor:pointer}
+button.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+.amounts{display:flex;gap:8px;margin:10px 0}
+.amounts button{flex:1;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
+.amounts button.on{background:var(--brand2);border-color:var(--brand);color:var(--brand)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
+.receipt{margin-top:12px;padding:12px;border-radius:10px;background:var(--brand2);color:var(--brand);font-size:14px;display:none}
+.why{font-size:13px;color:var(--mut);margin-top:10px}
+footer{max-width:1120px;margin:8px auto 40px;padding:0 20px;color:var(--mut);font-size:13px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Paw<span>Fund</span></div>
+  <div class="tag">Sponsor a rescue pet · PetFinder.my shelters · simulated payments</div>
+</header>
+<main>
+  <section class="card pet">
+    <div class="photo" id="photo">🐕</div>
+    <div>
+      <h2 id="name">—</h2>
+      <div class="meta" id="sub">—</div>
+    </div>
+    <div id="facts"></div>
+    <div>
+      <h3>Pick a pet</h3>
+      <select id="picker"></select>
+    </div>
+  </section>
+
+  <section style="display:flex;flex-direction:column;gap:22px">
+    <div class="card">
+      <h3>What the model says about this profile</h3>
+      <div class="grid2">
+        <div class="metric"><div class="k">Appeal score</div><div class="v" id="appeal">—</div><div class="meta" id="appealSub"></div></div>
+        <div class="metric"><div class="k">Expected 30-day funds</div><div class="v" id="exp">—</div><div class="meta" id="expSub"></div></div>
+      </div>
+      <div class="why" id="why"></div>
+    </div>
+
+    <div class="card">
+      <h3>Sponsor this pet</h3>
+      <div class="meta" id="askLine">—</div>
+      <div class="amounts" id="amounts"></div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+        <input id="donor" placeholder="Your name"/>
+        <button id="pay">Sponsor now (simulated)</button>
+      </div>
+      <div class="receipt" id="receipt"></div>
+      <div class="bar" style="margin-top:14px"><i id="progress" style="width:0%"></i></div>
+      <div class="meta" id="progressLine" style="margin-top:6px"></div>
+    </div>
+
+    <div class="card">
+      <h3>Shelter dashboard · who to promote this week</h3>
+      <table>
+        <thead><tr><th>Pet</th><th>Appeal</th><th>Expected 30-day</th><th>Suggested ask</th></tr></thead>
+        <tbody id="board"></tbody>
+      </table>
+      <div class="meta" style="margin-top:10px">Ranked by expected funds per promo slot. Model runs in the browser: no inference bill per visit.</div>
+    </div>
+  </section>
+</main>
+<footer id="foot">Model: logistic regression + linear regression trained offline on 1,050 documented synthetic profiles. Costs and validation numbers are in the writeup.</footer>
+
+<script>
+const PETS = [
+ {id:"luna", name:"Luna", emoji:"🐕", species:"Dog", breed:"Mixed medium", age_months:14, urgent:1, breed_pop:0.62, vaccinated:1, desc_len:520, city_tier:2, photo_score:0.81, target:900, raised:310, note:"Surrendered with a litter, friendly with kids."},
+ {id:"milo", name:"Milo", emoji:"🐈", species:"Cat", breed:"Domestic short hair", age_months:8, urgent:0, breed_pop:0.71, vaccinated:1, desc_len:410, city_tier:1, photo_score:0.74, target:600, raised:145, note:"Shy but curious, litter trained."},
+ {id:"bella", name:"Bella", emoji:"🐕", species:"Dog", breed:"Mixed small", age_months:52, urgent:0, breed_pop:0.35, vaccinated:1, desc_len:260, city_tier:3, photo_score:0.52, target:700, raised:60, note:"Older lady, needs dental work."},
+ {id:"oreo", name:"Oreo", emoji:"🐈", species:"Cat", breed:"Tuxedo", age_months:26, urgent:1, breed_pop:0.44, vaccinated:0, desc_len:300, city_tier:2, photo_score:0.66, target:800, raised:220, note:"Found in a drain, recovering."},
+ {id:"rocky", name:"Rocky", emoji:"🐕", species:"Dog", breed:"Local breed", age_months:34, urgent:1, breed_pop:0.28, vaccinated:1, desc_len:640, city_tier:1, photo_score:0.88, target:1200, raised:540, note:"Very photogenic, loves water."},
+ {id:"suri", name:"Suri", emoji:"🐈", species:"Cat", breed:"Long hair", age_months:6, urgent:0, breed_pop:0.58, vaccinated:1, desc_len:180, city_tier:3, photo_score:0.45, target:500, raised:35, note:"Kitten, needs a foster."},
+ {id:"coco", name:"Coco", emoji:"🐕", species:"Dog", breed:"Mixed medium", age_months:20, urgent:0, breed_pop:0.5, vaccinated:1, desc_len:350, city_tier:2, photo_score:0.7, target:650, raised:190, note:"Good with other dogs."},
+ {id:"tiger", name:"Tiger", emoji:"🐈", species:"Cat", breed:"Tabby", age_months:44, urgent:0, breed_pop:0.4, vaccinated:0, desc_len:220, city_tier:3, photo_score:0.39, target:550, raised:25, note:"Independent, outdoor cat."}
+];
+const RM = n => "RM " + Math.round(n).toLocaleString();
+let MODEL=null, current=PETS[0], chosen=null;
+
+function sigmoid(z){return 1/(1+Math.exp(-Math.max(-30,Math.min(30,z))))}
+function dot(w,x){let s=0;for(let i=0;i<w.length;i++)s+=w[i]*x[i];return s}
+function vec(p){const x=[1];for(const f of MODEL.features)x.push((p[f]-MODEL.mu[f])/MODEL.sd[f]);return x}
+
+function predict(p){
+  const x=vec(p);
+  const appeal=sigmoid(dot(MODEL.logistic,x))*100;
+  const exp=Math.max(0,dot(MODEL.linear,x));
+  return {appeal, exp};
+}
+function askFor(p,exp){
+  // anchor pricing: round down to the nearest 25, never below RM25
+  const base = Math.max(25, Math.round(exp/25)*25);
+  return base;
+}
+function whyFor(p){
+  const parts=[];
+  if(p.photo_score>0.7) parts.push("strong photo (top-quartile composition score)");
+  else if(p.photo_score<0.5) parts.push("weak photo, a reshoot is the cheapest fix");
+  if(p.urgent) parts.push("urgent medical case, which lifts giving");
+  if(p.age_months>48) parts.push("older pet, lower expected gift per visitor");
+  if(p.desc_len<250) parts.push("short description, fewer reasons to give");
+  if(!p.vaccinated) parts.push("not yet vaccinated, signals cost to the donor");
+  return parts.length? "Drivers: "+parts.join("; ")+"." : "No single dominant driver.";
+}
+function render(){
+  document.getElementById("photo").textContent=current.emoji;
+  document.getElementById("name").textContent=current.name;
+  document.getElementById("sub").textContent=`${current.species} · ${current.breed} · ${Math.round(current.age_months/12*10)/10} yrs · ${current.note}`;
+  document.getElementById("facts").innerHTML=`
+    <div class="row"><span>Photo score</span><b>${current.photo_score.toFixed(2)}</b></div>
+    <div class="row"><span>Status</span><span class="pill ${current.urgent?'urgent':''}">${current.urgent?'Urgent':'Standard'}</span></div>
+    <div class="row"><span>Vaccinated</span><b>${current.vaccinated?'Yes':'No'}</b></div>
+    <div class="row"><span>Raised so far</span><b>${RM(current.raised)} of ${RM(current.target)}</b></div>`;
+  const {appeal,exp}=predict(current);
+  document.getElementById("appeal").textContent=Math.round(appeal);
+  document.getElementById("appealSub").textContent="probability this profile gets a RM100+ gift";
+  document.getElementById("exp").textContent=RM(exp);
+  document.getElementById("expSub").textContent="expected funds per 100 profile views";
+  document.getElementById("why").textContent=whyFor(current);
+  const ask=askFor(current,exp);
+  chosen=ask;
+  document.getElementById("askLine").textContent=`Suggested gift: ${RM(ask)} — picked from this pet's expected funds, not a fixed default.`;
+  const opts=[Math.max(10,Math.round(ask*0.5/5)*5), ask, Math.round(ask*1.5/5)*5];
+  document.getElementById("amounts").innerHTML=opts.map((v,i)=>`<button class="${v===ask?'on':''}" data-v="${v}">${RM(v)}</button>`).join("");
+  document.querySelectorAll("#amounts button").forEach(b=>b.onclick=()=>{
+    chosen=+b.dataset.v;
+    document.querySelectorAll("#amounts button").forEach(x=>x.classList.toggle("on",x===b));
+  });
+  updateProgress();
+}
+function updateProgress(){
+  const pct=Math.min(100,Math.round(current.raised/current.target*100));
+  document.getElementById("progress").style.width=pct+"%";
+  document.getElementById("progressLine").textContent=`${RM(current.raised)} of ${RM(current.target)} · ${pct}% funded`;
+}
+function board(){
+  const rows=PETS.map(p=>{const r=predict(p);return {p,...r,ask:askFor(p,r.exp)}})
+    .sort((a,b)=>b.exp-a.exp);
+  document.getElementById("board").innerHTML=rows.map(r=>
+    `<tr><td>${r.p.emoji} <b>${r.p.name}</b></td><td>${Math.round(r.appeal)}</td><td>${RM(r.exp)}</td><td>${RM(r.ask)}</td></tr>`).join("");
+}
+document.getElementById("picker").innerHTML=PETS.map((p,i)=>`<option value="${i}">${p.name} · ${p.species}</option>`).join("");
+document.getElementById("picker").onchange=e=>{current=PETS[+e.target.value];render()};
+document.getElementById("pay").onclick=()=>{
+  const name=document.getElementById("donor").value.trim()||"Anonymous donor";
+  current.raised+=chosen;
+  const box=document.getElementById("receipt");
+  box.style.display="block";
+  box.innerHTML=`<b>Thank you, ${name}.</b> ${RM(chosen)} sponsored for ${current.name}. Payment simulated (sandbox), no card charged. Receipt #PF-${Math.floor(Math.random()*9000+1000)}.`;
+  render();
+};
+fetch("model.json").then(r=>r.json()).then(m=>{MODEL=m;
+  document.getElementById("foot").textContent=
+   `Model: logistic regression + linear regression, trained offline on ${m.metrics.train_rows} documented synthetic profiles. `+
+   `Holdout AUC ${m.metrics.holdout_auc}, expected-funds MAE RM${m.metrics.holdout_mae_rm} vs RM${m.metrics.baseline_mae_rm} for predicting the mean. `+
+   `Runs in the browser, so inference cost per 1,000 visits is effectively zero.`;
+  render();board();
+  const q=new URLSearchParams(location.search);
+  if(q.get("demo")==="sponsor"){
+    const name=q.get("donor")||"Aisyah R.";
+    setTimeout(()=>{document.getElementById("donor").value=name;
+      document.getElementById("pay").click();},400);
+  }
+});
+</script>
+</body>
+</html>
