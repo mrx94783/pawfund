@@ -1,0 +1,3 @@
+.ssh/
+*.png
+__pycache__/
