@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
 <title>PawFund — sponsor a rescue pet</title>
 <style>
-:root{--ink:#12181f;--mut:#5b6b7c;--line:#e3e9ef;--brand:#0f6f5c;--brand2:#e8f4f1;--warn:#b4530a}
+:root{--ink:#12181f;--mut:#5b6b7c;--line:#e3e9ef;--brand:#0f6f5c;--brand2:#e8f4f1;--warn:#b4530a;--bad:#a4262c;--bad2:#fdecec}
 *{box-sizing:border-box}
 body{margin:0;font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#f6f8fa}
 header{background:#fff;border-bottom:1px solid var(--line);padding:14px 24px;display:flex;align-items:center;gap:14px}
@@ -32,6 +32,7 @@ h3{margin:0 0 10px;font-size:15px;text-transform:uppercase;letter-spacing:.06em;
 select,input{font:inherit;padding:9px 11px;border:1px solid var(--line);border-radius:9px;width:100%;background:#fff}
 button{font:inherit;font-weight:650;padding:11px 16px;border-radius:10px;border:0;background:var(--brand);color:#fff;cursor:pointer}
 button.ghost{background:#fff;color:var(--brand);border:1px solid var(--brand)}
+button.small{padding:8px 12px;font-size:14px}
 .amounts{display:flex;gap:8px;margin:10px 0}
 .amounts button{flex:1;background:#fff;color:var(--ink);border:1px solid var(--line);font-weight:600}
 .amounts button.on{background:var(--brand2);border-color:var(--brand);color:var(--brand)}
@@ -40,7 +41,26 @@ th,td{text-align:left;padding:9px 8px;border-bottom:1px solid var(--line)}
 th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut)}
 .receipt{margin-top:12px;padding:12px;border-radius:10px;background:var(--brand2);color:var(--brand);font-size:14px;display:none}
 .why{font-size:13px;color:var(--mut);margin-top:10px}
+.alert{margin-top:10px;padding:10px 12px;border-radius:10px;background:var(--bad2);color:var(--bad);font-size:14px;display:none}
 footer{max-width:1120px;margin:8px auto 40px;padding:0 20px;color:var(--mut);font-size:13px}
+/* new-pet scorer */
+.newpet{grid-column:1/-1}
+.newpet .fields{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.newpet label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);font-weight:600}
+.newpet label input,.newpet label select{margin-top:6px;font-size:15px;text-transform:none;letter-spacing:0;color:var(--ink);font-weight:400}
+.newpet label.chk{display:flex;align-items:center;gap:8px;text-transform:none;letter-spacing:0;font-size:14px;color:var(--ink);font-weight:500;padding-top:22px}
+.newpet label.chk input{width:auto;margin:0}
+.result{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;display:none}
+.result.on{display:block}
+.verdict{font-size:15px;margin:0 0 12px}
+.verify{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.verify input{flex:1;min-width:240px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.verifyout{font-size:14px;margin-top:8px;font-weight:600}
+.ok{color:var(--brand)}
+.no{color:var(--bad)}
+ul.policy{margin:8px 0 0;padding-left:20px;font-size:14px;color:var(--ink)}
+ul.policy li{margin-bottom:6px}
+.honest{font-size:13px;color:var(--mut);margin-top:10px;border-left:3px solid var(--line);padding-left:10px}
 </style>
 </head>
 <body>
@@ -49,6 +69,35 @@ footer{max-width:1120px;margin:8px auto 40px;padding:0 20px;color:var(--mut);fon
   <div class="tag">Sponsor a rescue pet · PetFinder.my shelters · simulated payments</div>
 </header>
 <main>
+
+  <section class="card newpet">
+    <h3>Score a pet you know</h3>
+    <div class="meta" style="margin-bottom:14px">Type any animal's details. The model runs in this page, so there is no upload, no queue and no cost per score. Nothing is stored on a server.</div>
+    <form id="newPet" autocomplete="off">
+      <div class="fields">
+        <label>Photo composition score (0–1)<input id="f_photo" type="number" min="0" max="1" step="0.01" value="0.70"/></label>
+        <label>Age in months<input id="f_age" type="number" min="0" max="300" step="1" value="18"/></label>
+        <label>Breed popularity (0–1)<input id="f_breed" type="number" min="0" max="1" step="0.01" value="0.50"/></label>
+        <label>Description length (characters)<input id="f_desc" type="number" min="0" max="4000" step="10" value="400"/></label>
+        <label>City tier<select id="f_city"><option value="1">1 · Kuala Lumpur</option><option value="2" selected>2 · major city</option><option value="3">3 · small town</option></select></label>
+        <label>Pet name (optional)<input id="f_name" type="text" placeholder="e.g. Kopi" maxlength="24"/></label>
+        <label class="chk"><input id="f_urgent" type="checkbox"/> Urgent medical case</label>
+        <label class="chk"><input id="f_vax" type="checkbox" checked/> Vaccinated</label>
+      </div>
+      <button type="submit">Score this pet</button>
+      <div class="alert" id="newAlert"></div>
+      <div class="result" id="newResult">
+        <p class="verdict" id="newVerdict">—</p>
+        <div class="grid2">
+          <div class="metric"><div class="k">Appeal score</div><div class="v" id="newAppeal">—</div><div class="meta">probability this profile gets a RM100+ gift</div></div>
+          <div class="metric"><div class="k">Expected 30-day funds</div><div class="v" id="newExp">—</div><div class="meta">expected funds per 100 profile views</div></div>
+        </div>
+        <div class="why" id="newWhy"></div>
+        <div class="meta" style="margin-top:10px">Loaded into the sponsor panel below as <b id="newLabel">your entry</b>, with a suggested ask of <b id="newAsk">—</b>.</div>
+      </div>
+    </form>
+  </section>
+
   <section class="card pet">
     <div class="photo" id="photo">🐕</div>
     <div>
@@ -57,7 +106,7 @@ footer{max-width:1120px;margin:8px auto 40px;padding:0 20px;color:var(--mut);fon
     </div>
     <div id="facts"></div>
     <div>
-      <h3>Pick a pet</h3>
+      <h3>Or pick a sample pet</h3>
       <select id="picker"></select>
     </div>
   </section>
@@ -81,6 +130,7 @@ footer{max-width:1120px;margin:8px auto 40px;padding:0 20px;color:var(--mut);fon
         <button id="pay">Sponsor now (simulated)</button>
       </div>
       <div class="receipt" id="receipt"></div>
+      <div class="alert" id="payAlert"></div>
       <div class="bar" style="margin-top:14px"><i id="progress" style="width:0%"></i></div>
       <div class="meta" id="progressLine" style="margin-top:6px"></div>
     </div>
@@ -92,6 +142,23 @@ footer{max-width:1120px;margin:8px auto 40px;padding:0 20px;color:var(--mut);fon
         <tbody id="board"></tbody>
       </table>
       <div class="meta" style="margin-top:10px">Ranked by expected funds per promo slot. Model runs in the browser: no inference bill per visit.</div>
+    </div>
+
+    <div class="card">
+      <h3>Safeguards</h3>
+      <ul class="policy">
+        <li><b>Scoring is rate limited.</b> 20 scores per minute per browser. The counter is in this page, not on a server.</li>
+        <li><b>Duplicate donors are rejected.</b> The same name on the same pet within 10 minutes is refused, and the record is kept in this browser.</li>
+        <li><b>Receipts carry a checksum.</b> Every simulated payment issues a receipt id like <code>PF-LUNA-350-3F9A21</code>. Paste one below and the page recomputes the checksum from the pet and amount, so a made-up id fails.</li>
+        <li><b>Five sponsorships per pet per session.</b> The progress bar cannot exceed the pet's target.</li>
+        <li><b>Profiles are scored, not trusted.</b> The seven inputs behind every score are printed on the page, so a shelter cannot claim a high appeal without declaring the inputs that produced it.</li>
+      </ul>
+      <div class="verify" style="margin-top:14px">
+        <input id="receiptCheck" placeholder="Paste a receipt id to check it, e.g. PF-LUNA-350-3F9A21"/>
+        <button class="ghost small" id="checkBtn">Check receipt</button>
+      </div>
+      <div class="verifyout" id="checkOut"></div>
+      <div class="honest">These checks run in the browser, so anyone with the source can bypass them. A real deployment moves the same rules to a server and adds payment-provider fraud checks and SMS verification of rescuers before a payout. We say that plainly rather than call client-side limits security.</div>
     </div>
   </section>
 </main>
@@ -109,12 +176,32 @@ const PETS = [
  {id:"tiger", name:"Tiger", emoji:"🐈", species:"Cat", breed:"Tabby", age_months:44, urgent:0, breed_pop:0.4, vaccinated:0, desc_len:220, city_tier:3, photo_score:0.39, target:550, raised:25, note:"Independent, outdoor cat."}
 ];
 const RM = n => "RM " + Math.round(n).toLocaleString();
-let MODEL=null, current=PETS[0], chosen=null;
+let MODEL=null, current=PETS[0], chosen=null, custom=null;
 
+/* ---------- safeguards ---------- */
+const SCORE_LIMIT=20, SCORE_WINDOW=60000, DUP_WINDOW=10*60*1000, PER_PET_CAP=5;
+let scoreTimes=[];
+function scoreAllowed(){
+  const now=Date.now();
+  scoreTimes=scoreTimes.filter(t=>now-t<SCORE_WINDOW);
+  if(scoreTimes.length>=SCORE_LIMIT) return false;
+  scoreTimes.push(now); return true;
+}
+function donorsLoad(){try{return JSON.parse(localStorage.getItem("pawfund_donors")||"{}")}catch(e){return{}}}
+function donorsSave(d){try{localStorage.setItem("pawfund_donors",JSON.stringify(d))}catch(e){}}
+function checksum(petCode,amount){
+  let h=2166136261>>>0; const s=petCode+"|"+amount;
+  for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+  return ("000000"+h.toString(16).toUpperCase()).slice(-6);
+}
+function receiptId(petCode,amount){return "PF-"+petCode+"-"+amount+"-"+checksum(petCode,amount);}
+function showAlert(el,msg){el.textContent=msg;el.style.display="block";}
+function hideAlert(el){el.style.display="none";el.textContent="";}
+
+/* ---------- model ---------- */
 function sigmoid(z){return 1/(1+Math.exp(-Math.max(-30,Math.min(30,z))))}
 function dot(w,x){let s=0;for(let i=0;i<w.length;i++)s+=w[i]*x[i];return s}
 function vec(p){const x=[1];for(const f of MODEL.features)x.push((p[f]-MODEL.mu[f])/MODEL.sd[f]);return x}
-
 function predict(p){
   const x=vec(p);
   const appeal=sigmoid(dot(MODEL.logistic,x))*100;
@@ -122,7 +209,6 @@ function predict(p){
   return {appeal, exp};
 }
 function askFor(p,exp){
-  // anchor pricing: round down to the nearest 25, never below RM25
   const base = Math.max(25, Math.round(exp/25)*25);
   return base;
 }
@@ -136,10 +222,14 @@ function whyFor(p){
   if(!p.vaccinated) parts.push("not yet vaccinated, signals cost to the donor");
   return parts.length? "Drivers: "+parts.join("; ")+"." : "No single dominant driver.";
 }
+
+/* ---------- render ---------- */
 function render(){
-  document.getElementById("photo").textContent=current.emoji;
+  document.getElementById("photo").textContent=current.emoji||"🐾";
   document.getElementById("name").textContent=current.name;
-  document.getElementById("sub").textContent=`${current.species} · ${current.breed} · ${Math.round(current.age_months/12*10)/10} yrs · ${current.note}`;
+  document.getElementById("sub").textContent=current.custom
+    ? `${current.species||"Entered by you"} · ${Math.round(current.age_months/12*10)/10} yrs · ${current.note}`
+    : `${current.species} · ${current.breed} · ${Math.round(current.age_months/12*10)/10} yrs · ${current.note}`;
   document.getElementById("facts").innerHTML=`
     <div class="row"><span>Photo score</span><b>${current.photo_score.toFixed(2)}</b></div>
     <div class="row"><span>Status</span><span class="pill ${current.urgent?'urgent':''}">${current.urgent?'Urgent':'Standard'}</span></div>
@@ -155,7 +245,7 @@ function render(){
   chosen=ask;
   document.getElementById("askLine").textContent=`Suggested gift: ${RM(ask)} — picked from this pet's expected funds, not a fixed default.`;
   const opts=[Math.max(10,Math.round(ask*0.5/5)*5), ask, Math.round(ask*1.5/5)*5];
-  document.getElementById("amounts").innerHTML=opts.map((v,i)=>`<button class="${v===ask?'on':''}" data-v="${v}">${RM(v)}</button>`).join("");
+  document.getElementById("amounts").innerHTML=opts.map(v=>`<button class="${v===ask?'on':''}" data-v="${v}">${RM(v)}</button>`).join("");
   document.querySelectorAll("#amounts button").forEach(b=>b.onclick=()=>{
     chosen=+b.dataset.v;
     document.querySelectorAll("#amounts button").forEach(x=>x.classList.toggle("on",x===b));
@@ -173,16 +263,108 @@ function board(){
   document.getElementById("board").innerHTML=rows.map(r=>
     `<tr><td>${r.p.emoji} <b>${r.p.name}</b></td><td>${Math.round(r.appeal)}</td><td>${RM(r.exp)}</td><td>${RM(r.ask)}</td></tr>`).join("");
 }
+
+/* ---------- wiring ---------- */
 document.getElementById("picker").innerHTML=PETS.map((p,i)=>`<option value="${i}">${p.name} · ${p.species}</option>`).join("");
 document.getElementById("picker").onchange=e=>{current=PETS[+e.target.value];render()};
-document.getElementById("pay").onclick=()=>{
-  const name=document.getElementById("donor").value.trim()||"Anonymous donor";
-  current.raised+=chosen;
-  const box=document.getElementById("receipt");
-  box.style.display="block";
-  box.innerHTML=`<b>Thank you, ${name}.</b> ${RM(chosen)} sponsored for ${current.name}. Payment simulated (sandbox), no card charged. Receipt #PF-${Math.floor(Math.random()*9000+1000)}.`;
+
+document.getElementById("newPet").onsubmit=e=>{
+  e.preventDefault();
+  const alertEl=document.getElementById("newAlert");
+  hideAlert(alertEl);
+  if(!scoreAllowed()){
+    showAlert(alertEl,"Rate limit: 20 scores per minute per browser. Wait a moment and try again.");
+    return;
+  }
+  const num=(id,lo,hi,dflt)=>{const v=parseFloat(document.getElementById(id).value); if(isNaN(v)) return dflt; return Math.max(lo,Math.min(hi,v));};
+  const name=(document.getElementById("f_name").value||"").trim();
+  const pet={
+    id:"custom", custom:true, emoji:"🐾",
+    name:name||"Your pet",
+    age_months:num("f_age",0,300,18),
+    urgent:document.getElementById("f_urgent").checked?1:0,
+    breed_pop:num("f_breed",0,1,0.5),
+    vaccinated:document.getElementById("f_vax").checked?1:0,
+    desc_len:num("f_desc",0,4000,400),
+    city_tier:parseInt(document.getElementById("f_city").value,10)||2,
+    photo_score:num("f_photo",0,1,0.7),
+    note:"Entered by you, scored in the browser.",
+    raised:0, target:0
+  };
+  const {appeal,exp}=predict(pet);
+  const ask=askFor(pet,exp);
+  pet.target=Math.max(100,Math.round(ask*3/50)*50);
+  custom=pet; current=pet;
+  document.getElementById("newResult").classList.add("on");
+  document.getElementById("newVerdict").innerHTML=
+    `<b>${pet.name}</b> scores <b>${Math.round(appeal)}/100</b> on appeal and <b>${RM(exp)}</b> expected per 100 profile views.`;
+  document.getElementById("newAppeal").textContent=Math.round(appeal);
+  document.getElementById("newExp").textContent=RM(exp);
+  document.getElementById("newWhy").textContent=whyFor(pet);
+  document.getElementById("newLabel").textContent=pet.name;
+  document.getElementById("newAsk").textContent=RM(ask);
+  const picker=document.getElementById("picker");
+  let opt=picker.querySelector('option[value="custom"]');
+  if(!opt){opt=document.createElement("option");opt.value="custom";picker.appendChild(opt);}
+  opt.textContent=pet.name+" · your entry";
+  picker.value="custom";
   render();
 };
+document.getElementById("picker").addEventListener("change",e=>{
+  if(e.target.value==="custom"&&custom){current=custom;render();}
+});
+
+document.getElementById("pay").onclick=()=>{
+  const alertEl=document.getElementById("payAlert");
+  const box=document.getElementById("receipt");
+  hideAlert(alertEl);
+  const raw=document.getElementById("donor").value.trim();
+  const name=raw||"Anonymous donor";
+  const petCode=String(current.custom?current.name:current.id).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,10)||"PET";
+  const amount=chosen;
+  const key=petCode+"|"+name.toLowerCase();
+  const now=Date.now();
+  const donors=donorsLoad();
+  const last=donors[key];
+  if(last && now-last<DUP_WINDOW){
+    const mins=Math.max(1,Math.round((DUP_WINDOW-(now-last))/60000));
+    showAlert(alertEl,`Duplicate sponsorship: ${name} already sponsored ${current.name} in the last 10 minutes. Try again in ${mins} minute${mins===1?"":"s"}, or use a different name.`);
+    return;
+  }
+  const session=current.sessionCount||0;
+  if(session>=PER_PET_CAP){
+    showAlert(alertEl,`Limit reached: ${PER_PET_CAP} simulated sponsorships per pet per session. Reload the page to start a fresh session.`);
+    return;
+  }
+  if(current.raised>=current.target){
+    showAlert(alertEl,`${current.name} is already fully funded in this demo. Pick another pet.`);
+    return;
+  }
+  current.sessionCount=session+1;
+  current.raised=Math.min(current.target,current.raised+amount);
+  donors[key]=now; donorsSave(donors);
+  const rid=receiptId(petCode,amount);
+  box.style.display="block";
+  box.innerHTML=`<b>Thank you, ${name}</b>: ${RM(amount)} sponsored for ${current.name}. Payment simulated (sandbox), no card charged. Receipt <code>${rid}</code> — paste it in Safeguards to check it.`;
+  render();
+};
+
+document.getElementById("checkBtn").onclick=()=>{
+  const out=document.getElementById("checkOut");
+  const raw=(document.getElementById("receiptCheck").value||"").trim().toUpperCase();
+  const m=raw.match(/^PF-([A-Z0-9]+)-(\d+)-([0-9A-F]{6})$/);
+  if(!m){out.className="verifyout no";out.textContent="Not a receipt id. The format is PF-PET-AMOUNT-CHECKSUM, for example PF-LUNA-350-3F9A21.";return;}
+  const [,petCode,amount,sum]=m;
+  const expected=checksum(petCode,amount);
+  if(expected===sum){
+    out.className="verifyout ok";
+    out.textContent=`Valid receipt: RM ${Number(amount).toLocaleString()} to ${petCode}. The checksum matches.`;
+  } else {
+    out.className="verifyout no";
+    out.textContent=`Not valid: the checksum for ${petCode} at RM ${Number(amount).toLocaleString()} is ${expected}, not ${sum}.`;
+  }
+};
+
 fetch("model.json").then(r=>r.json()).then(m=>{MODEL=m;
   document.getElementById("foot").textContent=
    `Model: logistic regression + linear regression, trained offline on ${m.metrics.train_rows} documented synthetic profiles. `+
