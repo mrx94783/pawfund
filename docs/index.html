@@ -225,10 +225,12 @@ function whyFor(p){
 
 /* ---------- render ---------- */
 function render(){
-  document.getElementById("photo").textContent=current.emoji||"🐾";
+  const ph=document.getElementById("photo");
+  if(current.custom){ph.textContent=(current.name||"P").trim().charAt(0).toUpperCase();ph.style.fontWeight="700";ph.style.fontSize="64px";ph.style.color="#0f6f5c";}
+  else{ph.textContent=current.emoji;ph.style.fontWeight="";ph.style.fontSize="";ph.style.color="";}
   document.getElementById("name").textContent=current.name;
   document.getElementById("sub").textContent=current.custom
-    ? `${current.species||"Entered by you"} · ${Math.round(current.age_months/12*10)/10} yrs · ${current.note}`
+    ? `Your entry · ${Math.round(current.age_months/12*10)/10} yrs · scored in the browser from the inputs above`
     : `${current.species} · ${current.breed} · ${Math.round(current.age_months/12*10)/10} yrs · ${current.note}`;
   document.getElementById("facts").innerHTML=`
     <div class="row"><span>Photo score</span><b>${current.photo_score.toFixed(2)}</b></div>
