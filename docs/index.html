@@ -119,6 +119,7 @@ ul.policy li{margin-bottom:6px}
         <div class="metric"><div class="k">Expected 30-day funds</div><div class="v" id="exp">—</div><div class="meta" id="expSub"></div></div>
       </div>
       <div class="why" id="why"></div>
+      <div class="meta" style="margin-top:10px">Real-data check: these seven features reach 0.617 AUC on 14,993 real PetFinder profiles, against 0.743 on our synthetic data. Photo count and description length showed no measurable signal there, so this page does not claim that a reshoot or a longer write-up raises giving. No donation label exists in that data, so nothing here is a forecast of gifts.</div>
     </div>
 
     <div class="card">
@@ -214,12 +215,11 @@ function askFor(p,exp){
 }
 function whyFor(p){
   const parts=[];
-  if(p.photo_score>0.7) parts.push("strong photo (top-quartile composition score)");
-  else if(p.photo_score<0.5) parts.push("weak photo, a reshoot is the cheapest fix");
-  if(p.urgent) parts.push("urgent medical case, which lifts giving");
-  if(p.age_months>48) parts.push("older pet, lower expected gift per visitor");
-  if(p.desc_len<250) parts.push("short description, fewer reasons to give");
-  if(!p.vaccinated) parts.push("not yet vaccinated, signals cost to the donor");
+  if(p.age_months>48) parts.push("older pet: older profiles adopted more slowly in the real PetFinder data");
+  if(p.breed_pop>0.5) parts.push("common breed: also slower in the real data");
+  if(!p.vaccinated) parts.push("not yet vaccinated: slower in the real data, and a visible cost to the donor");
+  if(p.city_tier>=3) parts.push("crowded state: slower in the real data");
+  if(p.urgent) parts.push("urgent medical case: flagged for attention, not something the real data could test");
   return parts.length? "Drivers: "+parts.join("; ")+"." : "No single dominant driver.";
 }
 
