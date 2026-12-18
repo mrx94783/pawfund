@@ -1,3 +1,6 @@
 .ssh/
 *.png
 __pycache__/
+video/frames/
+video/*.mp4
+video/node_modules/
