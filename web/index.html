@@ -367,7 +367,10 @@ document.getElementById("checkBtn").onclick=()=>{
   }
 };
 
-fetch("model.json").then(r=>r.json()).then(m=>{MODEL=m;
+/* The trained weights ship inline, so the first paint never shows a placeholder and the
+   page works with no network at all. docs/model.json carries the identical object. */
+const MODEL_INLINE = {"features":["photo_score","age_months","urgent","breed_pop","vaccinated","desc_len","city_tier"],"mu":{"photo_score":0.5061392488304849,"age_months":49.01047619047619,"urgent":0.3304761904761905,"breed_pop":0.39427949039422683,"vaccinated":0.7019047619047619,"desc_len":475.76,"city_tier":2.0142857142857142},"sd":{"photo_score":0.22534230135286498,"age_months":27.56679998980666,"urgent":0.47038460647063607,"breed_pop":0.19539817317592853,"vaccinated":0.4574215420377372,"desc_len":247.58415119673862,"city_tier":0.8169546902897336},"logistic":[-0.7071135896052742,0.6508770632244626,-0.32126961678393273,0.6357169256205473,0.16810181210601147,0.3838162307392177,0.23349338533986058,0.05202524274896798],"linear":[186.41701366342758,43.3711351002245,-14.589592555412311,43.89154780220484,11.44931829798529,-2.5314115482710875,11.522514585674767,-0.13752835657445495],"metrics":{"holdout_auc":0.743,"holdout_mae_rm":30.8,"baseline_mae_rm":61.1,"train_rows":1050,"test_rows":350}};
+function boot(m){MODEL=m;
   document.getElementById("foot").textContent=
    `Model: logistic regression + linear regression, trained offline on ${m.metrics.train_rows} documented synthetic profiles. `+
    `Holdout AUC ${m.metrics.holdout_auc}, expected-funds MAE RM${m.metrics.holdout_mae_rm} vs RM${m.metrics.baseline_mae_rm} for predicting the mean. `+
@@ -379,7 +382,9 @@ fetch("model.json").then(r=>r.json()).then(m=>{MODEL=m;
     setTimeout(()=>{document.getElementById("donor").value=name;
       document.getElementById("pay").click();},400);
   }
-});
+}
+boot(MODEL_INLINE);
+fetch("model.json").then(r=>r.json()).then(m=>{if(!MODEL)boot(m)}).catch(()=>{});
 </script>
 </body>
 </html>
