@@ -1,4 +1,4 @@
-<!-- Mirrors the Kaggle writeup for PetFinder.my - AI Fur Good. The Kaggle writeup page is the source of truth. Synced Sat 19 Dec 2026 11:41 EET. -->
+<!-- Mirrors the Kaggle writeup for PetFinder.my - AI Fur Good. The Kaggle writeup page is the source of truth. Synced Sat 19 Dec 2026 11:49 EET. -->
 PawFund is a sponsor-a-pet page for PetFinder.my shelters. Open any pet, or type in one the model has never seen, and the page answers three questions before the visitor decides whether to give: how appealing this profile is, what this pet is expected to raise in the next 30 days, and how much to give.
 
 A donate button asks for money without saying why this animal, why now, or how much. PetFinder's earlier competitions worked on adoption; fundraising fails differently: the visitor is curious, sees a generic ask, and leaves. The shelter also cannot tell which of its forty animals is worth promoting this week.
@@ -27,7 +27,7 @@ The 0.743 comes from a synthetic label we generated, so it says how well the mod
 
 It is not the best this data supports. On identical folds, gradient boosting over the full profile, 14 categorical and 5 numeric columns with the categoricals passed as ordinal codes plus a few derived counts and 300 iterations, reaches AUC 0.687, better on every fold by 0.05 to 0.08, with Brier 0.224 against 0.240. A plain logistic on the same features gets 0.657, and TF-IDF over the description changes nothing (0.654), the same null result as the photo finding. Its limits: the 0-6 month group is 68% of the data and the weakest at 0.651; the fastest adoptions cannot be flagged at all, 410 profiles where the mean prediction is 0.43 against an observed 0.00; the fee 1-99 bucket holds 82 rows and supports no claim; and the calibration slope is 0.86, with the lowest bin over-optimistic by six points. The gain is saturated at this feature set. The script and its full output are in the repo, realdata/real_eval.py and results.json.
 
-Photo count and description length showed no measurable signal in the seven-feature model (-0.008 and -0.014), so the page does not claim that a reshoot or a longer write-up raises giving. The urgency flag as we first defined it, Health not equal to 0, was true for every row and carried no signal; defined as intended, Health 2 or higher, it covers 3.4% of profiles and points the expected way (+0.054). Our error, not a gap in the data.
+Photo count and description length showed no measurable signal in the seven-feature model (-0.008 and -0.014), so the page does not claim that a reshoot or a longer write-up raises giving. The urgency flag as we first defined it, Health not equal to 0, was true for every row and carried no signal; defined as intended, Health 2 or higher, it covers 3.4% of profiles and points the expected way (+0.054). Neither published result moves: 0.6171 against 0.6169, 0.6850 against 0.6866. Our error, not a gap in the data.
 
 WHERE IT FAILS, STATED PLAINLY
 
