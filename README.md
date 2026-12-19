@@ -34,7 +34,8 @@ evidence about giving, because no public PetFinder data carries a donation label
 
 The real-data run, with its outputs, is section "1b. Real-data check" in the Kaggle
 notebook: https://www.kaggle.com/code/youssefkhaledeg/pawfund-model . The copy in this
-repo, `docs/pawfund_model.ipynb`, holds the same code.
+repo, `docs/pawfund_model.ipynb`, is an earlier export of that notebook and is not kept in
+step with it; treat the Kaggle version as the one that ran.
 
 ## How it works
 

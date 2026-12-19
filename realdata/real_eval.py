@@ -41,7 +41,9 @@ def seven_features(d):
     r = d.copy()
     r["age_months"] = pd.to_numeric(r["Age"], errors="coerce").fillna(r["Age"].median())
     r["vaccinated"] = (pd.to_numeric(r["Vaccinated"], errors="coerce") == 1).astype(int)
-    r["urgent"] = (pd.to_numeric(r["Health"], errors="coerce").fillna(0) != 0).astype(int)
+    # Health is coded 1-4 (never 0), so "!= 0" is true for every row and the feature is dead.
+    # The intended definition is Health >= 2: injured or unhealthy. Live on 3.4% of profiles.
+    r["urgent"] = (pd.to_numeric(r["Health"], errors="coerce").fillna(1) >= 2).astype(int)
     r["desc_len"] = r["Description"].fillna("").astype(str).str.len()
     r["photo_score"] = (pd.to_numeric(r["PhotoAmt"], errors="coerce").fillna(0).clip(0, 10) / 10.0)
     r["breed_pop"] = r["Breed1"].map(r["Breed1"].value_counts(normalize=True)).fillna(0)
