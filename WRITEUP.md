@@ -1,68 +1,62 @@
-# PawFund: a sponsor-a-pet page that sizes the ask to the pet
+<!-- This file mirrors the Kaggle writeup as submitted to PetFinder.my - AI Fur Good. Source of truth is the Kaggle writeup page; last synced Sat 19 Dec 2026 11:23 EET, 1,327 words. -->
 
-**Live system:** https://mrx94783.github.io/pawfund/
-**Code:** https://github.com/mrx94783/pawfund
-**Notebook:** https://github.com/mrx94783/pawfund/blob/main/notebook/pawfund_model.ipynb
+PawFund is a sponsor-a-pet page for PetFinder.my shelters. Open any pet, or type in one the model has never seen, and the page answers three questions before the visitor decides whether to give: how appealing this profile is, what this pet is expected to raise in the next 30 days, and how much to give. The suggested gift is sized to the pet rather than set to a fixed default.
 
-## The problem, in one paragraph
+The problem is small and specific. A shelter's donate button asks for money without saying why this animal, why now, or how much. Better photos and better profiles get animals adopted faster, which is what PetFinder's earlier competitions worked on. Fundraising fails for a different reason: the visitor is curious, sees a generic ask, and leaves. The shelter also cannot tell which of its forty animals is worth promoting this week.
 
-A shelter's donate button asks for money without saying why this animal, why now, or how much. PetFinder.my's earlier competitions solved the first half of that problem: better photos and better profiles get animals adopted faster. Fundraising is the other half, and it fails for a different reason. A visitor arrives curious, sees a generic ask, and leaves. The shelter cannot tell which of its forty animals is worth promoting this week, and cannot tell what a realistic gift looks like for a scared ten-year-old tabby versus a photogenic six-month-old puppy. PawFund answers those two questions on the page, per animal, with two small models and no running cost.
+WHAT THE PAGE DOES
 
-## What the system does
+Each pet page shows three numbers. The appeal score is the modelled probability that this profile receives a gift of RM100 or more, shown out of 100 with the reasons named underneath it: strong photo, urgent medical case, older pet, thin description. Expected 30-day funds is what this pet is expected to raise per 100 profile views. The suggested gift is derived from that expectation, rounded, and offered with two anchors at half and one and a half times it, so the visitor is choosing a size, not being told a price.
 
-A visitor opens a pet and sees three numbers that decide whether they give:
+The page opens with a scorer for any pet, not just the eight samples. Seven inputs, the ones a shelter already has when it writes a listing, produce the score, the expected funds and the ask in the browser. A judge can type an animal that appears nowhere in the data and see the numbers move, which is the point: the product is the model, not a demo of eight rows.
 
-1. **Appeal score** — the modelled probability that this profile receives a gift of RM100 or more. Shown as a number out of 100 with the reasons named underneath: strong photo, urgent medical case, older pet, thin description.
-2. **Expected 30-day funds** — what this pet is expected to raise per 100 profile views.
-3. **Suggested gift** — derived from that expectation, rounded, with two anchors around it (half and one and a half). Not a fixed default, and not a hard ask.
+Checkout is simulated, as the rules require: no card is taken, a receipt is produced, and a progress bar tracks the pet's target. Shelters get a second view, a dashboard that ranks every pet by expected funds per promo slot. That turns "who do we promote this week" into a sorted list, and it is the part a shelter would use on a Monday morning.
 
-The sponsorship itself is a simulated checkout, as the rules require: no card, a receipt, and a progress bar toward the pet's target. Shelters get a second view, the dashboard, which ranks every pet by expected funds per promo slot. That is the "who do we push this week" decision made measurable, and it is the part a shelter would actually use on a Monday morning.
+SAFEGUARDS
 
-Everything runs in the visitor's browser. The trained weights ship as a 1 KB JSON file; the page does the standardisation and the two dot products in JavaScript.
+A fundraising page that anyone can drive with a script is a fraud risk, so the demo enforces four rules and states a policy, all testable on the page:
 
-## The models
+- Scoring is rate limited to 20 per minute per browser.
+- The same donor name on the same pet within 10 minutes is refused, so a single visitor cannot inflate a pet's progress by clicking repeatedly.
+- Every receipt carries a checksum derived from the pet and the amount, for example PF-KOPI-375-181BBD, and the page has a box that recomputes it. A made-up receipt fails the check.
+- Five simulated sponsorships per pet per session, and the progress bar cannot pass the pet's target.
+- Profiles are scored, not trusted: every score prints the seven inputs behind it, so a shelter cannot claim a high appeal without declaring the inputs that produced it.
 
-Two classical models, trained offline, deliberately small:
+These checks run in the browser, and anyone with the source can bypass them. That is stated on the page rather than hidden. A real deployment moves the same rules to a server and adds payment-provider fraud checks and SMS verification of rescuers before any payout.
 
-* **Appeal** — logistic regression on seven standardised features: photo composition score, age in months, medical urgency, breed popularity, vaccination status, description length, city tier. Holdout AUC 0.743 (5-fold CV mean 0.753).
-* **Expected funds** — ridge regression on the same features. Holdout mean absolute error RM30.8 against RM61.1 for predicting the mean, a 50% reduction.
+THE MODELS
 
-The features are the ones a shelter already has when it writes a listing, and the ones PetFinder.my's own Pawpularity competition showed to be signal for how a pet is perceived. The ordering the model learns is the ordering a shelter should act on: photo quality dominates, urgency and breed appeal follow, age pushes down.
+Two classical models, trained offline and deliberately small. Appeal is a logistic regression on seven standardised features: photo composition score, age in months, medical urgency, breed popularity, vaccination status, description length, city tier. Holdout AUC 0.743, with a 5-fold cross-validation mean of 0.753. Expected funds is a ridge regression on the same features, with a holdout mean absolute error of RM30.8 against RM61.1 for predicting the mean, a 50% reduction. Every feature is one a shelter already has when it writes a listing.
 
-**On the label, stated plainly.** PetFinder's starter datasets predict adoption speed; neither contains donations, which is what this product needs. So the donation label comes from a documented, seeded synthetic generator built on the same feature shapes, with the true coefficients written into the notebook. That means the validation above measures how well the models recover a known process, not how well they predict real Malaysian giving. Swapping in PetFinder.my's real transaction history replaces one function in the notebook and nothing else: the features, the models, the validation, the export and the page all stay as they are. I would rather say that than present synthetic numbers as evidence about the world.
+REAL-DATA CHECK
 
-## Validation, and where it fails
+The 0.743 above comes from a synthetic label we generated, so it says how well the models recover a process we wrote, not how well they predict real giving. No public PetFinder data carries a donation label, so the honest test available is the feature set against a real outcome that does exist: adoption speed. On 14,993 real PetFinder profiles the same seven features reach a grouped 5-fold AUC of 0.617 for predicting slow adoption, with folds split by RescuerID so one rescuer never sits on both sides. That is against 0.743 on the synthetic holdout. The synthetic number was easy because we wrote the process ourselves. 0.617 is what these features manage on real listings, which is modest discrimination, and it is the number we would defend.
 
-* **Calibration** matters here because the page prints the appeal score as a probability. On the holdout the ten deciles track predicted against observed closely; the top decile gives at roughly five times the base rate, which is what makes the dashboard's ranking worth acting on.
-* **Lift** is the business case for the dashboard: promoting the top decile is not a hunch.
-* **Error** is worst where it is most expensive: the highest-scoring profiles, where an unusually large single gift is unpredictable. The product handles that by never showing the point estimate alone. The suggested gift always arrives inside a range, and the page says it is an estimate.
+Two findings from that check are stated on the page. Photo count and description length showed no measurable signal (-0.011 and -0.010), so the page no longer claims that a reshoot or a longer write-up raises giving. The urgency flag is constant in that data (Health is coded 1-4 and never 0), so it could not be tested there at all. What the check does not say is anything about donation amounts: no such label exists in that data.
 
-The failure mode that would cost a shelter money is over-prediction, so the notebook lists the five worst over-predictions with their profiles, and splits error by urgency. Both are in the notebook, not hidden.
+Everything runs in the visitor's browser. The trained weights ship as a 1 KB JSON file, and the page does the standardisation and the two dot products in JavaScript. There is no model server and no API call, so scoring a new pet costs nothing and returns instantly.
 
-## Operating cost and margin
+WHERE IT FAILS, STATED PLAINLY
 
-The rubric compares hosting and inference cost per 1,000 users against expected funds raised. For PawFund the inference cost is not small, it is zero: the model runs on the visitor's device, so there is no server call, no API bill and no per-visit cost of any kind. Hosting is a static site on a free tier, so the monthly bill is zero and stays at zero until traffic is large enough to need a paid static host, which is a few dollars a month. The model never leaves the page, so that upgrade does not add inference cost.
+The label. PetFinder's starter datasets predict adoption speed, and neither contains donations, which is what this product needs. The donation label here comes from a documented, seeded synthetic generator built on the same feature shapes, with the true coefficients written into the notebook. The validation above therefore measures how well the models recover a known process, not how well they predict real Malaysian giving. Swapping in real transaction history replaces one function in the notebook; the features, the models, the validation, the export and the page all stay as they are. I would rather say that than present synthetic numbers as evidence about the world.
 
-Against that, the model's own expected funds put roughly RM5,800 per 1,000 visitors through the page at the assumed three pet views each. The ratio of cost to funds raised is therefore not a percentage worth quoting: at the free tier the cost line is nil.
+Error is worst where it is most expensive: the highest-scoring profiles, where an unusually large single gift is unpredictable. The page handles that by never showing a point estimate alone. The suggested gift always arrives inside a range and is labelled an estimate. The notebook lists the five worst over-predictions with their profiles and splits error by urgency, rather than hiding them.
 
-This is a deliberate design constraint, not an accident. A shelter with no budget, no engineer and unreliable connectivity is the user. A page that needs an API key, a server and a monthly invoice is a page they will not run.
+No causal claims. A better photo correlates with more giving. PawFund does not claim that re-shooting a photo causes a specific increase, because that needs an experiment, and a shelter running two versions of a listing would settle it.
 
-## What is deliberately not here
+RUNNING COST
 
-* **No causal claims.** A better photo correlates with more giving. PawFund does not claim that re-shooting a photo causes a specific increase; that needs an experiment, and a shelter running two versions of a listing would settle it.
-* **No live PetFinder.my data.** Nothing is scraped or copied, per the rules. The demo runs on synthetic profiles.
-* **No payment processing.** Checkout is simulated so judges can test it without charges; the writeup says which hooks are simulated: the payment step and the receipt.
-* **No physical fundraising.** Digital only, as required.
+Inference cost is not small, it is zero. The model runs on the visitor's device, so there is no server call, no API bill and no per-visit cost of any kind, and that now includes the free-form scorer. Hosting is a static site on a free tier, so the monthly bill is zero and stays at zero until traffic is large enough to need a paid static host, a few dollars a month, and that upgrade adds no inference cost because the model never leaves the page.
 
-## What I would do next
+This is a design constraint, not an accident. The user is a shelter with no budget, no engineer and unreliable connectivity. A page that needs an API key, a server and a monthly invoice is a page they will not run.
 
-1. Fit on real donation logs from one shelter, which turns the synthetic recovery exercise into a real forecast and would likely change the feature weights substantially.
-2. A two-week A/B test of the sized ask against a fixed ask, measured in ringgit per visitor, which is the only honest way to know whether the product raises more money rather than merely describing it better.
-3. Donor-side modelling: repeat giving is worth more than any single gift, and the current model says nothing about who comes back.
+WHAT I WOULD DO NEXT
 
-## Links
+Fit on real donation logs from one shelter, which turns the synthetic recovery exercise into a real forecast and would likely change the feature weights substantially. Then a two-week A/B test of the sized ask against a fixed ask, measured in ringgit per visitor, which is the only honest way to know whether the product raises more money rather than merely describing it better.
 
-* Live: https://mrx94783.github.io/pawfund/
-* Code: https://github.com/mrx94783/pawfund
-* Notebook (executed, outputs included): https://github.com/mrx94783/pawfund/blob/main/notebook/pawfund_model.ipynb
-* Demo video: [to be recorded, under 3 minutes]
+LINKS
+
+Live demo: https://mrx94783.github.io/pawfund/
+Code: https://github.com/mrx94783/pawfund
+Model notebook: https://www.kaggle.com/code/youssefkhaledeg/pawfund-model
+Demo video: https://www.youtube.com/watch?v=J7HYXAClUsU
