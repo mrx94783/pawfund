@@ -43,7 +43,9 @@ repo, `docs/pawfund_model.ipynb`, holds the same code.
   funds. It writes `web/model.json` (about 1 KB of weights).
 * `docs/index.html` is the whole product: static HTML, CSS and JS. The model runs in the
   visitor's browser, so inference costs nothing per visit and the host serves one file.
-* Payments are simulated on purpose (the rules require a sandbox checkout).
+* Payments run through a test-mode rail: real code for bill creation, a hosted page, a signed
+  callback, an amount check and an idempotent ledger, against a local simulator of toyyibPay's
+  sandbox (`payments/`). The provider page and its key are simulated; the flow is not. No money moves.
 
 ## Reproduce
 

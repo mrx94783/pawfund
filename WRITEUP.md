@@ -1,25 +1,25 @@
-<!-- Mirrors the Kaggle writeup for PetFinder.my - AI Fur Good. The Kaggle writeup page is the source of truth. Synced Sat 19 Dec 2026 11:27 EET, 1477 words. -->
+<!-- Mirrors the Kaggle writeup for PetFinder.my - AI Fur Good. The Kaggle writeup page is the source of truth. Synced Sat 19 Dec 2026 11:29 EET. -->
 PawFund is a sponsor-a-pet page for PetFinder.my shelters. Open any pet, or type in one the model has never seen, and the page answers three questions before the visitor decides whether to give: how appealing this profile is, what this pet is expected to raise in the next 30 days, and how much to give.
 
-The problem is small and specific. A shelter's donate button asks for money without saying why this animal, why now, or how much. PetFinder's earlier competitions worked on adoption; fundraising fails differently: the visitor is curious, sees a generic ask, and leaves. The shelter also cannot tell which of its forty animals is worth promoting this week.
+The problem is specific. A donate button asks for money without saying why this animal, why now, or how much. PetFinder's earlier competitions worked on adoption; fundraising fails differently: the visitor is curious, sees a generic ask, and leaves. The shelter also cannot tell which of its forty animals is worth promoting this week.
 
 WHAT THE PAGE DOES
 
 Each pet page shows three numbers. The appeal score is the modelled probability of a gift of RM100 or more, out of 100, with the reasons named underneath: strong photo, urgent medical case, older pet, thin description. It is modelled on a synthetic donation label, not on observed giving. Expected 30-day funds is what this pet is expected to raise per 100 profile views. The suggested gift is that expectation rounded to the nearest RM25, offered with two anchors at half and one and a half times it, so the visitor chooses a size rather than being told a price.
 
-The page opens with a scorer for any pet, not just the eight samples: seven inputs produce the score, the funds and the ask in the browser. A judge can type an animal that appears nowhere in the data and watch the numbers move.
+The page opens with a scorer for any pet, not just the eight samples: seven inputs produce the score, the funds and the ask in the browser. Type an animal that appears nowhere in the data and the numbers move.
 
-Checkout is simulated, as the rules require: no card is taken, a receipt is produced, and a progress bar tracks the pet's target. The simulated hooks are the payment and the sponsor identity: no payment provider, no charge, no donor check beyond a typed name. Shelters get a second view, a dashboard ranking every pet by expected funds per promo slot, which turns "who do we promote this week" into a sorted list. That is the part we expect a shelter to use on a Monday morning.
+No live payment processing. The rail is real code: bill creation, a hosted page, a signed callback, an amount check and an idempotent ledger, running against a local simulator of toyyibPay's sandbox. What is simulated is the provider page and its key, not the flow: a replayed callback or a reloaded return URL cannot credit twice, and a tampered hash or a wrong amount is refused. A ledger records each verified gift against a labelled demo shelter. Shelters get a second view, a dashboard ranking every pet by expected funds per promo slot, which turns "who do we promote this week" into a sorted list. That is the part we expect a shelter to use on a Monday morning.
 
 SAFEGUARDS
 
-A page anyone can drive with a script is a fraud risk, so the demo enforces four rules, all testable: scoring is rate limited to 20 per minute per browser; the same donor name on the same pet within 10 minutes is refused, and five sponsorships per pet per session cap it further; every receipt carries a checksum recomputed from the pet and the amount, so a made-up receipt fails; and every score prints the seven inputs behind it, so a shelter cannot claim high appeal without declaring them.
+A page anyone can drive with a script is a fraud risk, so the demo enforces four rules: scoring is rate limited to 20 per minute per browser; the same donor name on the same pet within 10 minutes is refused, and five sponsorships per pet per session cap it further; every gift is a bill with a provider reference, credited only when the callback signature verifies and the amount matches, so a replayed callback cannot credit twice; and every score prints the seven inputs behind it, so a shelter cannot claim high appeal without declaring them.
 
-These checks run in the browser and anyone with the source can bypass them, which the page states. A real deployment moves them to a server and adds payment-provider fraud checks and SMS verification of rescuers before any payout.
+These checks run in the browser and anyone with the source can bypass them, which the page states. A real deployment moves them server-side and adds provider fraud checks and SMS verification of rescuers before any payout.
 
 THE MODELS
 
-Two classical models, trained offline and deliberately small: the exported weights are 1.1 KB of JSON, small enough to ship to a browser, which is what makes client-side inference possible. Appeal is a logistic regression on seven standardised features: photo composition score, age in months, medical urgency, breed popularity, vaccination status, description length, city tier. Holdout AUC 0.743 on 350 held-out rows, which carries a 95% interval of about plus or minus 0.06, so read it as roughly 0.74; the 5-fold cross-validation mean is 0.753. Expected funds is a ridge regression on the same features, predicting 30-day funds per 100 profile views of that pet. Holdout mean absolute error RM30.8 against RM61.1 for predicting the mean, about half. Every feature is one a shelter already has when it writes a listing.
+Two classical models, trained offline and deliberately small: the exported weights are 1.1 KB of JSON, small enough to ship to a browser, which is what makes client-side inference possible. Appeal is a logistic regression on seven standardised features: photo composition score, age in months, medical urgency, breed popularity, vaccination status, description length, city tier. Holdout AUC 0.743 on 350 held-out rows, which carries a 95% interval of about plus or minus 0.06, so read it as roughly 0.74; the 5-fold cross-validation mean is 0.753. Expected funds is a ridge regression on the same features, predicting 30-day funds per 100 profile views of that pet. Holdout mean absolute error RM30.8 against RM61.1 for predicting the mean, about half.
 
 REAL-DATA CHECK
 
@@ -51,7 +51,7 @@ RM340 per 100 profile views is not an abstraction. At SPCA Selangor's published 
 
 WHAT I WOULD DO NEXT
 
-Fit on real donation logs from one shelter, which turns the synthetic exercise into a real forecast and would change the feature weights. Then a two-week A/B test of the sized ask against a fixed ask, measured in ringgit per visitor, the only honest way to know whether it raises more money rather than describing it better.
+Fit on real donation logs from one shelter, which turns the synthetic exercise into a real forecast. Then a two-week A/B test of the sized ask against a fixed ask, measured in ringgit per visitor: the only honest way to know whether it raises more money.
 
 LINKS
 
