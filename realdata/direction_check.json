@@ -1,0 +1,62 @@
+{
+ "target": "slow adoption (AdoptionSpeed >= 3)",
+ "data": "PetFinder Adoption Prediction train.csv, 14993 rows x 24 cols",
+ "validation": "StratifiedGroupKFold(5) grouped by RescuerID, seed 0, identical folds for every model",
+ "urgent_definition": "Health >= 2 (injured or unhealthy), live on 3.4% of profiles; the earlier Health != 0 was true for every row",
+ "auc": {
+  "B1_seven_feature_logistic": {
+   "original_urgent": 0.6169,
+   "corrected_urgent": 0.6171,
+   "folds_original": [
+    0.6229,
+    0.6194,
+    0.6366,
+    0.6092,
+    0.5965
+   ]
+  },
+  "M1_logistic_full_profile": {
+   "auc": 0.6567
+  },
+  "M2_gradient_boosting_full_profile": {
+   "original_urgent": 0.6866,
+   "corrected_urgent": 0.685,
+   "folds_original": [
+    0.6977,
+    0.6954,
+    0.6896,
+    0.6759,
+    0.6741
+   ],
+   "brier": 0.2238
+  },
+  "M3_logistic_plus_description_tfidf": {
+   "auc": 0.654
+  }
+ },
+ "direction_coefficients_corrected": {
+  "breed_pop": 0.311,
+  "age_months": 0.232,
+  "vaccinated": 0.168,
+  "city_tier": 0.121,
+  "urgent": 0.054,
+  "photo_score": -0.008,
+  "desc_len": -0.014
+ },
+ "limits": {
+  "age_0_6_months": {
+   "share_of_rows": 0.68,
+   "auc": 0.651
+  },
+  "adoption_speed_0": {
+   "n": 410,
+   "mean_predicted": 0.43,
+   "observed": 0.0
+  },
+  "fee_1_99": {
+   "n": 82
+  },
+  "calibration_slope": 0.861
+ },
+ "provenance": "Numbers reported by the model lane's runs on the same folds. real_eval.py carries the corrected urgency definition; results.json is the earlier constant-flag run."
+}
