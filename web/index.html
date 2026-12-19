@@ -61,12 +61,22 @@ footer{max-width:1120px;margin:8px auto 40px;padding:0 20px;color:var(--mut);fon
 ul.policy{margin:8px 0 0;padding-left:20px;font-size:14px;color:var(--ink)}
 ul.policy li{margin-bottom:6px}
 .honest{font-size:13px;color:var(--mut);margin-top:10px;border-left:3px solid var(--line);padding-left:10px}
+
+@media (max-width:760px){
+  main{grid-template-columns:1fr;gap:16px}
+  main>*{min-width:0}
+  .grid2{grid-template-columns:1fr}
+  .newpet .fields{grid-template-columns:1fr 1fr}
+  body{font-size:15px}
+  table{font-size:13px}
+  .amounts{grid-template-columns:1fr 1fr}
+}
 </style>
 </head>
 <body>
 <header>
   <div class="logo">Paw<span>Fund</span></div>
-  <div class="tag">Sponsor a rescue pet · PetFinder.my shelters · simulated payments</div>
+  <div class="tag">Sponsor a rescue pet · PetFinder.my shelters · test-mode payments</div>
 </header>
 <main>
 
@@ -128,8 +138,9 @@ ul.policy li{margin-bottom:6px}
       <div class="amounts" id="amounts"></div>
       <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
         <input id="donor" placeholder="Your name"/>
-        <button id="pay">Sponsor now (simulated)</button>
+        <button id="pay">Continue to test payment</button>
       </div>
+      <div class="meta" id="payRail" style="margin-top:8px"></div>
       <div class="receipt" id="receipt"></div>
       <div class="alert" id="payAlert"></div>
       <div class="bar" style="margin-top:14px"><i id="progress" style="width:0%"></i></div>
@@ -146,25 +157,36 @@ ul.policy li{margin-bottom:6px}
     </div>
 
     <div class="card">
+      <h3>Where the money went</h3>
+      <div class="meta" style="margin-bottom:10px">Every gift below is a bill that was created, paid on a hosted payment page, and then verified against the provider's signed callback before it was recorded. Test mode: the provider is a local simulator, so no money moves.</div>
+      <table>
+        <thead><tr><th>Shelter</th><th>Gifts</th><th>Recorded</th></tr></thead>
+        <tbody id="payoutRows"></tbody>
+      </table>
+      <div class="meta" id="payoutNote" style="margin-top:10px">Test mode, simulated provider.</div>
+    </div>
+
+    <div class="card">
       <h3>Safeguards</h3>
       <ul class="policy">
         <li><b>Scoring is rate limited.</b> 20 scores per minute per browser. The counter is in this page, not on a server.</li>
         <li><b>Duplicate donors are rejected.</b> The same name on the same pet within 10 minutes is refused, and the record is kept in this browser.</li>
-        <li><b>Receipts carry a checksum.</b> Every simulated payment issues a receipt id like <code>PF-LUNA-350-3F9A21</code>. Paste one below and the page recomputes the checksum from the pet and amount, so a made-up id fails.</li>
+        <li><b>Gifts are recorded once, after verification.</b> Each gift is a bill with a provider reference. It is credited only when the callback signature verifies and the amount matches the bill, and a repeated callback cannot credit it twice. Paste a bill code below to look it up.</li>
         <li><b>Five sponsorships per pet per session.</b> The progress bar cannot exceed the pet's target.</li>
         <li><b>Profiles are scored, not trusted.</b> The seven inputs behind every score are printed on the page, so a shelter cannot claim a high appeal without declaring the inputs that produced it.</li>
       </ul>
       <div class="verify" style="margin-top:14px">
-        <input id="receiptCheck" placeholder="Paste a receipt id to check it, e.g. PF-LUNA-350-3F9A21"/>
-        <button class="ghost small" id="checkBtn">Check receipt</button>
+        <input id="receiptCheck" placeholder="Paste a bill code, e.g. PFK7M2QXAB"/>
+        <button class="ghost small" id="checkBtn">Look up bill</button>
       </div>
       <div class="verifyout" id="checkOut"></div>
       <div class="honest">These checks run in the browser, so anyone with the source can bypass them. A real deployment moves the same rules to a server and adds payment-provider fraud checks and SMS verification of rescuers before a payout. We say that plainly rather than call client-side limits security.</div>
     </div>
   </section>
 </main>
-<footer id="foot">Model: logistic regression + linear regression trained offline on 1,050 documented synthetic profiles. Costs and validation numbers are in the writeup.</footer>
+<footer id="foot">Model: logistic regression + linear regression trained offline on 1,050 documented synthetic profiles. Costs and validation numbers are in the writeup. On real adoption data a gradient-boosted model reaches 0.687 AUC; the deployed weights stay at 1 KB so they can ship to the browser.</footer>
 
+<script src="pay.js"></script>
 <script>
 const PETS = [
  {id:"luna", name:"Luna", emoji:"🐕", species:"Dog", breed:"Mixed medium", age_months:14, urgent:1, breed_pop:0.62, vaccinated:1, desc_len:520, city_tier:2, photo_score:0.81, target:900, raised:310, note:"Surrendered with a litter, friendly with kids."},
@@ -176,6 +198,7 @@ const PETS = [
  {id:"coco", name:"Coco", emoji:"🐕", species:"Dog", breed:"Mixed medium", age_months:20, urgent:0, breed_pop:0.5, vaccinated:1, desc_len:350, city_tier:2, photo_score:0.7, target:650, raised:190, note:"Good with other dogs."},
  {id:"tiger", name:"Tiger", emoji:"🐈", species:"Cat", breed:"Tabby", age_months:44, urgent:0, breed_pop:0.4, vaccinated:0, desc_len:220, city_tier:3, photo_score:0.39, target:550, raised:25, note:"Independent, outdoor cat."}
 ];
+window.PETS = PETS;
 const RM = n => "RM " + Math.round(n).toLocaleString();
 let MODEL=null, current=PETS[0], chosen=null, custom=null;
 
@@ -318,52 +341,20 @@ document.getElementById("picker").addEventListener("change",e=>{
 
 document.getElementById("pay").onclick=()=>{
   const alertEl=document.getElementById("payAlert");
-  const box=document.getElementById("receipt");
   hideAlert(alertEl);
-  const raw=document.getElementById("donor").value.trim();
-  const name=raw||"Anonymous donor";
-  const petCode=String(current.custom?current.name:current.id).toUpperCase().replace(/[^A-Z0-9]/g,"").slice(0,10)||"PET";
-  const amount=chosen;
-  const key=petCode+"|"+name.toLowerCase();
-  const now=Date.now();
-  const donors=donorsLoad();
-  const last=donors[key];
-  if(last && now-last<DUP_WINDOW){
-    const mins=Math.max(1,Math.round((DUP_WINDOW-(now-last))/60000));
-    showAlert(alertEl,`Duplicate sponsorship: ${name} already sponsored ${current.name} in the last 10 minutes. Try again in ${mins} minute${mins===1?"":"s"}, or use a different name.`);
-    return;
-  }
-  const session=current.sessionCount||0;
-  if(session>=PER_PET_CAP){
-    showAlert(alertEl,`Limit reached: ${PER_PET_CAP} simulated sponsorships per pet per session. Reload the page to start a fresh session.`);
-    return;
-  }
-  if(current.raised>=current.target){
-    showAlert(alertEl,`${current.name} is already fully funded in this demo. Pick another pet.`);
-    return;
-  }
-  current.sessionCount=session+1;
-  current.raised=Math.min(current.target,current.raised+amount);
-  donors[key]=now; donorsSave(donors);
-  const rid=receiptId(petCode,amount);
-  box.style.display="block";
-  box.innerHTML=`<b>Thank you, ${name}</b>: ${RM(amount)} sponsored for ${current.name}. Payment simulated (sandbox), no card charged. Receipt <code>${rid}</code> — paste it in Safeguards to check it.`;
-  render();
+  PawPay.start({pet:current, amountSen:Math.round(chosen*100), donor:document.getElementById("donor").value.trim()});
 };
 
 document.getElementById("checkBtn").onclick=()=>{
   const out=document.getElementById("checkOut");
-  const raw=(document.getElementById("receiptCheck").value||"").trim().toUpperCase();
-  const m=raw.match(/^PF-([A-Z0-9]+)-(\d+)-([0-9A-F]{6})$/);
-  if(!m){out.className="verifyout no";out.textContent="Not a receipt id. The format is PF-PET-AMOUNT-CHECKSUM, for example PF-LUNA-350-3F9A21.";return;}
-  const [,petCode,amount,sum]=m;
-  const expected=checksum(petCode,amount);
-  if(expected===sum){
+  const code=(document.getElementById("receiptCheck").value||"").trim().toUpperCase();
+  const hit=PawPay.ledger().filter(e=>e.billCode===code)[0];
+  if(hit){
     out.className="verifyout ok";
-    out.textContent=`Valid receipt: RM ${Number(amount).toLocaleString()} to ${petCode}. The checksum matches.`;
+    out.textContent=`Recorded: RM ${(hit.amountSen/100).toFixed(2)} from ${hit.donorName} to ${hit.shelterName} for ${hit.petName}. Bill ${hit.billCode}, provider ref ${hit.refno}.`;
   } else {
     out.className="verifyout no";
-    out.textContent=`Not valid: the checksum for ${petCode} at RM ${Number(amount).toLocaleString()} is ${expected}, not ${sum}.`;
+    out.textContent="No recorded test payment with that bill code in this browser.";
   }
 };
 
@@ -374,8 +365,9 @@ function boot(m){MODEL=m;
   document.getElementById("foot").textContent=
    `Model: logistic regression + linear regression, trained offline on ${m.metrics.train_rows} documented synthetic profiles. `+
    `Holdout AUC ${m.metrics.holdout_auc}, expected-funds MAE RM${m.metrics.holdout_mae_rm} vs RM${m.metrics.baseline_mae_rm} for predicting the mean. `+
-   `Runs in the browser, so inference cost per 1,000 visits is effectively zero.`;
+   `Runs in the browser, so inference cost per 1,000 visits is effectively zero. On real adoption data a gradient-boosted model reaches 0.687 AUC.`;
   render();board();
+  if(window.PawPay)PawPay.onModelReady();
   const q=new URLSearchParams(location.search);
   if(q.get("demo")==="sponsor"){
     const name=q.get("donor")||"Aisyah R.";

@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Test payment — PawFund</title>
+<style>
+:root{--ink:#16202b;--mut:#5b6b7c;--line:#e6ebf1;--brand:#0b3d91}
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);background:#eef1f5}
+.top{background:var(--brand);color:#fff;padding:12px 20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px}
+.top b{font-size:18px;letter-spacing:.2px}
+.sim{background:#ffd166;color:#5a3d00;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;white-space:nowrap}
+.wrap{max-width:540px;margin:22px auto;background:#fff;border-radius:12px;box-shadow:0 1px 3px rgba(0,0,0,.12);overflow:hidden}
+.head{padding:18px 20px;border-bottom:1px solid var(--line)}
+.head .amt{font-size:32px;font-weight:700;letter-spacing:-.5px}
+.head .m{color:var(--mut);font-size:13px;margin-top:2px}
+.body{padding:18px 20px}
+h4{margin:0 0 10px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}
+.bank{display:flex;align-items:center;gap:10px;padding:9px 10px;border:1px solid var(--line);border-radius:8px;margin-bottom:7px;cursor:pointer;font-size:14px}
+.bank:hover{border-color:var(--brand);background:#f7f9fc}
+.bank input{accent-color:var(--brand)}
+.dot{width:24px;height:24px;border-radius:6px;background:#e8eef7;color:var(--brand);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;flex:none}
+.btns{display:flex;gap:10px;margin-top:16px;flex-wrap:wrap}
+button{font:inherit;font-weight:650;padding:11px 16px;border-radius:9px;border:0;cursor:pointer}
+.pay{background:var(--brand);color:#fff;flex:1;min-width:180px}
+.fail{background:#fff;color:#a4262c;border:1px solid #f0c8c8}
+.foot{padding:12px 20px;background:#f7f9fc;color:var(--mut);font-size:12px;border-top:1px solid var(--line)}
+.msg{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#fff4e5;color:#8a5a00;font-size:13px}
+.warn{margin:0 0 14px;padding:10px 12px;border-radius:8px;background:#fdecec;color:#a4262c;font-size:13px}
+code{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:13px}
+.back{color:var(--mut);font-size:13px;text-decoration:none}
+.row{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:var(--mut);padding:6px 0;border-bottom:1px dashed var(--line)}
+.row:last-child{border-bottom:0}
+.row b{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="top"><b>toyyibPay</b><span class="sim">SANDBOX · SIMULATED · NO MONEY MOVES</span></div>
+<div class="wrap">
+  <div class="head">
+    <div class="amt" id="amt">—</div>
+    <div class="m" id="what">Loading bill…</div>
+    <div class="m" id="to"></div>
+  </div>
+  <div class="body" id="body">
+    <p class="msg">This is a <b>test-mode</b> page, not toyyibPay. It is a local simulator of toyyibPay's
+      documented sandbox: same bill code, same hosted page, same MD5-signed callback. No bank login is asked for,
+      no card is charged, and nothing here is a real payment. Connect a toyyibPay sandbox key and the real
+      dev.toyyibpay.com page replaces this one.</p>
+    <h4>Online banking (FPX)</h4>
+    <div id="banks"></div>
+    <div class="btns">
+      <button class="pay" id="payBtn" type="button">Pay</button>
+      <button class="fail" id="failBtn" type="button">Simulate a failed payment</button>
+    </div>
+    <p class="back" style="margin-top:14px"><a class="back" href="index.html">Cancel and go back</a></p>
+  </div>
+  <div class="foot" id="foot">Bill details are read from this browser's record of the bill the page created.</div>
+</div>
+<script src="pay.js"></script>
+<script>
+(function(){
+  var BANKS = [["MB2U0227","Maybank2u"],["BCBB0235","CIMB Clicks"],["PBB0233","Public Bank"],
+    ["RHB0218","RHB Now"],["HLB0224","Hong Leong Connect"],["BIMB0340","Bank Islam"],
+    ["AMBB0209","AmBank"],["ABB0233","Affin Bank"],["ABMB0212","Alliance Bank"],
+    ["BSN0601","Bank Simpanan Nasional"],["BKRM0602","Bank Rakyat"],["OCBC0229","OCBC"],
+    ["HSBC0223","HSBC"],["SCB0216","Standard Chartered"],["UOB0226","UOB"],
+    ["BMMB0341","Bank Muamalat"],["AGRO01","Agrobank"],["ABBB0233","Affin Islamic"]];
+  var SIM_SECRET = "sim-secret-not-a-real-key";
+  var code = new URLSearchParams(location.search).get("bill");
+  var all = {}; try { all = JSON.parse(localStorage.getItem("pawfund_bills")) || {}; } catch(e) {}
+  var bill = code ? all[code] : null;
+
+  if(!bill){
+    document.getElementById("body").innerHTML =
+      '<p class="warn">No bill found for <code>' + (code || "(none)") + '</code> in this browser. ' +
+      'Start again from the PawFund page.</p><p><a class="back" href="index.html">Back to PawFund</a></p>';
+    return;
+  }
+
+  document.getElementById("amt").textContent = "RM " + (bill.amountSen/100).toFixed(2);
+  document.getElementById("what").textContent = "PawFund " + bill.petName + " · bill " + bill.billCode;
+  document.getElementById("to").textContent = "Paid to " + bill.shelterName + " · payer " + bill.donorName;
+  document.getElementById("payBtn").textContent = "Pay RM " + (bill.amountSen/100).toFixed(2);
+  document.getElementById("banks").innerHTML = BANKS.map(function(b,i){
+    return '<label class="bank"><input type="radio" name="bank" value="'+b[0]+'"'+(i===0?' checked':'')+'/>'+
+      '<span class="dot">'+b[1].charAt(0)+'</span><span>'+b[1]+'</span></label>';
+  }).join("");
+
+  function settle(status){
+    var refno = "SIM" + String(Date.now()).slice(-10);
+    var cb = {
+      refno: refno,
+      status: status,
+      reason: status === "1" ? "success" : "declined",
+      billcode: bill.billCode,
+      order_id: bill.billCode,
+      amount: (bill.amountSen/100).toFixed(2),
+      transaction_time: new Date().toISOString()
+    };
+    cb.hash = PawPay.md5(SIM_SECRET + cb.status + cb.order_id + cb.refno + "ok");
+    try { localStorage.setItem("pawfund_cb_" + bill.billCode, JSON.stringify(cb)); } catch(e) {}
+    var b = all[bill.billCode]; b.status = status === "1" ? "paid" : "failed"; b.refno = refno;
+    try { localStorage.setItem("pawfund_bills", JSON.stringify(all)); } catch(e) {}
+    location.href = "index.html?bill=" + encodeURIComponent(bill.billCode) + "&status_id=" + status;
+  }
+  document.getElementById("payBtn").onclick = function(){ settle("1"); };
+  document.getElementById("failBtn").onclick = function(){ settle("3"); };
+})();
+</script>
+</body>
+</html>
