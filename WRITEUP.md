@@ -9,7 +9,7 @@ Each pet page shows three numbers. The appeal score is the modelled probability 
 
 The page opens with a scorer for any pet, not just the eight samples: type an animal that appears nowhere in the data and the numbers move.
 
-No live payment processing. The rail is real code: bill creation, a hosted page, a signed callback, an amount check and an idempotent ledger, running against a local simulator of toyyibPay's sandbox. What is simulated is the provider page and its key, not the flow: a replayed callback or a reloaded return URL cannot credit twice, and a tampered hash or a wrong amount is refused. A ledger records each verified gift against a labelled demo shelter. Shelters get a second view, a dashboard ranking every pet by expected funds per promo slot, which turns "who do we promote this week" into a sorted list: a promotion scheduler, not an intake or euthanasia priority. That is the part a shelter would use weekly.
+No live payment processing. The rail is real code: bill creation, a hosted page, a signed callback, an amount check and an idempotent ledger, running against a local simulator of toyyibPay's sandbox. What is simulated is the provider page and its key, not the flow: a replayed callback or a reloaded return URL cannot credit twice, and a tampered hash or a wrong amount is refused. A ledger records each verified gift against a labelled demo shelter. Shelters get a second view, a dashboard ranking every pet by expected funds per promo slot, which turns "who do we promote this week" into a sorted list: a promotion scheduler, not an intake or euthanasia priority.
 
 SAFEGUARDS
 
