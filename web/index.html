@@ -242,7 +242,7 @@ function whyFor(p){
   if(p.breed_pop>0.5) parts.push("common breed: also slower in the real data");
   if(!p.vaccinated) parts.push("not yet vaccinated: slower in the real data, and a visible cost to the donor");
   if(p.city_tier>=3) parts.push("crowded state: slower in the real data");
-  if(p.urgent) parts.push("urgent medical case: flagged for attention, not something the real data could test");
+  if(p.urgent) parts.push("urgent medical case: flagged for attention, a flag that covers 3.4% of real profiles");
   return parts.length? "Drivers: "+parts.join("; ")+"." : "No single dominant driver.";
 }
 
