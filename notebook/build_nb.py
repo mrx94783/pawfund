@@ -139,7 +139,15 @@ if real is not None:
     r["slow"] = (pd.to_numeric(r["AdoptionSpeed"], errors="coerce") >= 3).astype(int)
     r = r.dropna(subset=FEATURES + ["slow", "RescuerID"])
 
-    Xr = (r[FEATURES] - r[FEATURES].mean()) / r[FEATURES].std()
+    # Some features are constant in this data (urgent: Health is coded 1-4 and never 0),
+    # so their standard deviation is zero. Drop them here or the standardised column is
+    # all-NaN and sklearn raises.
+    used = [f for f in FEATURES if r[f].std(ddof=0) > 0]
+    dropped = [f for f in FEATURES if f not in used]
+    if dropped:
+        print("dropped, no variance in this data:", dropped)
+
+    Xr = (r[used] - r[used].mean()) / r[used].std(ddof=0)
     yr = r["slow"].values
     groups = r["RescuerID"].values
     from sklearn.model_selection import StratifiedGroupKFold
@@ -151,7 +159,7 @@ if real is not None:
     real_auc = float(np.mean(fold))
     print(f"rows used: {len(r):,}   slow-adoption base rate: {yr.mean():.3f}")
     print("grouped 5-fold AUC on slow adoption:", [round(f, 3) for f in fold], "mean", round(real_auc, 3))
-    dirs = pd.Series(LogisticRegression(C=1.0, max_iter=2000).fit(Xr, yr).coef_[0], index=FEATURES)
+    dirs = pd.Series(LogisticRegression(C=1.0, max_iter=2000).fit(Xr, yr).coef_[0], index=used)
     print()
     print("direction check, real data (positive = more likely to adopt slowly):")
     print(dirs.round(3).to_string())"""))

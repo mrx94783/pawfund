@@ -21,7 +21,7 @@ the honest number for this feature set. The direction check is the more useful f
 breed popularity (+0.311), age in months (+0.239), vaccinated (+0.164) and city tier
 (+0.121) point the way you would expect, while photo count (-0.011) and description
 length (-0.010) show no measurable signal, and the medical-urgency flag is constant in
-that data (Health is coded 1 to 4, never 0), so it could not be tested at all. That is
+that data (Health is coded 1 to 4, never 0), so it could not be tested at all. A gradient-boosted model on the full profile reaches 0.687 on the same folds, and the gain is saturated there: 200 to 800 trees, two learning rates and a boost-plus-logistic blend all land within 0.002. Script and full output are in `realdata/`. That is
 why the page does not claim that a reshoot or a longer write-up raises giving.
 
 **Synthetic labels, AUC 0.743, MAE RM30.8.** The models the page actually runs are
